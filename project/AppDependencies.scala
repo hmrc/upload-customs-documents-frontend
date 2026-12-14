@@ -2,13 +2,13 @@ import sbt.*
 
 object AppDependencies {
 
-  val bootstrapVersion     = "10.7.0"
+  val bootstrapVersion     = "10.10.0"
   val playSuffix           = "-play-30"
 
   val compile: Seq[ModuleID] = Seq(
     "uk.gov.hmrc"                  %% s"bootstrap-frontend$playSuffix"  % bootstrapVersion,
-    "uk.gov.hmrc.mongo"            %% "hmrc-mongo-play-30"              % "2.14.0",
-    "uk.gov.hmrc"                  %% "play-frontend-hmrc-play-30"      % "13.16.0",
+    "uk.gov.hmrc.mongo"            %% "hmrc-mongo-play-30"              % "2.15.0",
+    "uk.gov.hmrc"                  %% "play-frontend-hmrc-play-30"      % "13.19.0",
     "com.sun.mail"                  % "jakarta.mail"                    % "2.0.2",
     "org.jsoup"                     % "jsoup"                           % "1.22.2",
     "com.fasterxml.jackson.module" %% "jackson-module-scala"            % "2.22.1",
