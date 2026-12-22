@@ -125,8 +125,8 @@ view.upload-multiple-files.uploadingFileName=Wrthi’n uwchlwytho’r ffeil
 view.upload-file.chooseFilesButton=Dewis ffeiliau
 view.upload-file.dropInstruction=neu ollwng ffeiliau
 view.upload-file.noFileChosen=Heb ddewis ffeil
-view.upload-file.multipleFilesChosen.one=%’{‘count’}’ ffeil wedi’’i dewis
-view.upload-file.multipleFilesChosen.other=%’{‘count’}’ o ffeiliau wedi’’u dewis
+view.upload-file.multipleFilesChosen.one=ffeil wedi’’i dewis
+view.upload-file.multipleFilesChosen.other=o ffeiliau wedi’’u dewis
 view.upload-file.first.fileLabel=Dewiswch y ffeil gyntaf i’w huwchlwytho
 view.upload-file.next.fileLabel=Dewiswch y ffeil i’w huwchlwytho
 

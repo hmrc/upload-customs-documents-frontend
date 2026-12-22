@@ -125,8 +125,8 @@ view.upload-multiple-files.uploadingFileName=Uploading file
 view.upload-file.chooseFilesButton=Choose files
 view.upload-file.dropInstruction=or drop files
 view.upload-file.noFileChosen=No file chosen
-view.upload-file.multipleFilesChosen.one=%'{'count'}' file chosen
-view.upload-file.multipleFilesChosen.other=%'{'count'}' files chosen
+view.upload-file.multipleFilesChosen.one=file chosen
+view.upload-file.multipleFilesChosen.other=files chosen
 view.upload-file.first.fileLabel=Select the first file to upload
 view.upload-file.next.fileLabel=Select another file to upload
 

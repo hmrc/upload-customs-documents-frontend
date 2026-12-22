@@ -168,8 +168,8 @@
         dropInstructionText = Some(messages("view.upload-file.dropInstruction")),
         noFileChosenText = Some(messages("view.upload-file.noFileChosen")),
         multipleFilesChosenText = Some(FileUploadMultipleFilesMessages(
-          one = messages("view.upload-file.multipleFilesChosen.one"),
-          other = messages("view.upload-file.multipleFilesChosen.other")
+          one = "%{count} " + messages("view.upload-file.multipleFilesChosen.one"),
+          other = "%{count} " + messages("view.upload-file.multipleFilesChosen.other")
         )),
         errorMessage = if(showFileRequired) Some(ErrorMessage(content = Text(minimumErrorMessage))) else None,
         label = Label(content = Text(
