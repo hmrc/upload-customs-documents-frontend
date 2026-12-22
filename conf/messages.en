@@ -122,9 +122,11 @@ view.upload-multiple-files.line2=Acceptable file types: {0}.
 view.upload-multiple-files.uploading=Uploading
 view.upload-multiple-files.uploadAnotherType=Upload another type of document
 view.upload-multiple-files.uploadingFileName=Uploading file
-view.upload-file.chooseFilesButton=Choose file
-view.upload-file.dropInstruction=or drop file
+view.upload-file.chooseFilesButton=Choose files
+view.upload-file.dropInstruction=or drop files
 view.upload-file.noFileChosen=No file chosen
+view.upload-file.multipleFilesChosen.one=%'{'count'}' file chosen
+view.upload-file.multipleFilesChosen.other=%'{'count'}' files chosen
 view.upload-file.first.fileLabel=Select the first file to upload
 view.upload-file.next.fileLabel=Select another file to upload
 

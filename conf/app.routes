@@ -3,6 +3,7 @@
 ->         /hmrc-frontend                                           hmrcfrontend.Routes
 
 GET        /choose-files                                            @uk.gov.hmrc.uploaddocuments.controllers.ChooseMultipleFilesController.showChooseMultipleFiles
+GET        /choose-files/next-upload-request                        @uk.gov.hmrc.uploaddocuments.controllers.ChooseMultipleFilesController.nextUploadRequest
 
 GET        /file-rejected                                           @uk.gov.hmrc.uploaddocuments.controllers.FileRejectedController.markFileUploadAsRejected
 
