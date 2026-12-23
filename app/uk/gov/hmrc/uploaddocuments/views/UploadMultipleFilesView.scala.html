@@ -162,7 +162,7 @@
         name = "file",
         id = "file",
         attributes = Map("accept" -> filePickerAcceptFilter),
-        multiple = Some(true),
+        multiple = Some(maximumNumberOfFiles > 1),
         javascript = Some(true),
         chooseFilesButtonText = Some(messages("view.upload-file.chooseFilesButton")),
         dropInstructionText = Some(messages("view.upload-file.dropInstruction")),
