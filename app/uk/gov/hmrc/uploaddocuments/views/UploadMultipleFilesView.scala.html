@@ -18,7 +18,7 @@
 @import uk.gov.hmrc.uploaddocuments.views.UploadFileViewHelper
 @import uk.gov.hmrc.uploaddocuments.views.ViewHelpers.{pageTitleWithErrors, pageHeading}
 @import uk.gov.hmrc.govukfrontend.views.html.components._
-@import uk.gov.hmrc.govukfrontend.views.viewmodels.fileupload.{FileUpload => FileUploadViewModel}
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.fileupload.{FileUpload => FileUploadViewModel, FileUploadMultipleFilesMessages}
 @import uk.gov.hmrc.govukfrontend.views.viewmodels.errorsummary.{ErrorSummary, ErrorLink}
 @import uk.gov.hmrc.govukfrontend.views.viewmodels.content.HtmlContent
 @import uk.gov.hmrc.govukfrontend.views.viewmodels.tag.Tag
@@ -154,6 +154,7 @@
           data-upload-form=""
           data-upload-key="@req.fields.getOrElse("key", "")"
           data-file-posted-url="@filePostedUrl"
+          data-next-upload-url="@uk.gov.hmrc.uploaddocuments.controllers.routes.ChooseMultipleFilesController.nextUploadRequest.url"
           data-maximum-file-size-bytes="@maximumFileSizeBytes">
       @req.fields.map { case (key, value) => @forms.inputHidden(key, value) }
 
@@ -161,10 +162,15 @@
         name = "file",
         id = "file",
         attributes = Map("accept" -> filePickerAcceptFilter),
+        multiple = Some(maximumNumberOfFiles > 1),
         javascript = Some(true),
         chooseFilesButtonText = Some(messages("view.upload-file.chooseFilesButton")),
         dropInstructionText = Some(messages("view.upload-file.dropInstruction")),
         noFileChosenText = Some(messages("view.upload-file.noFileChosen")),
+        multipleFilesChosenText = Some(FileUploadMultipleFilesMessages(
+          one = "%{count} " + messages("view.upload-file.multipleFilesChosen.one"),
+          other = "%{count} " + messages("view.upload-file.multipleFilesChosen.other")
+        )),
         errorMessage = if(showFileRequired) Some(ErrorMessage(content = Text(minimumErrorMessage))) else None,
         label = Label(content = Text(
           if(acceptedCount == 0)

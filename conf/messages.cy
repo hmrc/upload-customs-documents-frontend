@@ -122,9 +122,11 @@ view.upload-multiple-files.line2=Mathau derbyniol o ffeiliau: {0}.
 view.upload-multiple-files.uploading=Yn uwchlwytho
 view.upload-multiple-files.uploadAnotherType=Uwchlwytho math arall o ddogfen
 view.upload-multiple-files.uploadingFileName=Wrthi’n uwchlwytho’r ffeil
-view.upload-file.chooseFilesButton=Dewis ffeil
-view.upload-file.dropInstruction=neu ollwng ffeil
+view.upload-file.chooseFilesButton=Dewis ffeiliau
+view.upload-file.dropInstruction=neu ollwng ffeiliau
 view.upload-file.noFileChosen=Heb ddewis ffeil
+view.upload-file.multipleFilesChosen.one=ffeil wedi’’i dewis
+view.upload-file.multipleFilesChosen.other=o ffeiliau wedi’’u dewis
 view.upload-file.first.fileLabel=Dewiswch y ffeil gyntaf i’w huwchlwytho
 view.upload-file.next.fileLabel=Dewiswch y ffeil i’w huwchlwytho
 

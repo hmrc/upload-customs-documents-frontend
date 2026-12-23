@@ -16,6 +16,7 @@
 
 package uk.gov.hmrc.uploaddocuments.controllers
 
+import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, Call, Request}
 import uk.gov.hmrc.uploaddocuments.models.{FileUploadContext, FileUploads, UploadRequest}
 import uk.gov.hmrc.uploaddocuments.services.{FileUploadService, InitiateUpscanService, JourneyContextService}
@@ -78,6 +79,34 @@ class ChooseMultipleFilesController @Inject() (
                     )
                   }
               }
+          }
+        }
+      }
+    }
+  }
+
+  final val nextUploadRequest: Action[AnyContent] = Action.async { implicit request =>
+    whenInSession { implicit journeyId =>
+      whenAuthenticated {
+        withJourneyContext { implicit journeyConfig =>
+          val markFuture: Future[Unit] = request.getQueryString("key") match {
+            case Some(key) if key.nonEmpty => fileUploadService.markFileAsPosted(key).map(_ => ())
+            case _                         => Future.successful(())
+          }
+          markFuture.flatMap { _ =>
+            withFileUploads { files =>
+              if (files.acceptedOrPostedCount >= journeyConfig.config.maximumNumberOfFiles)
+                Future.successful(Conflict(Json.obj("error" -> "Maximum number of files reached")))
+              else
+                files.findInitiatedWithRequest.filter(_.timestamp.duration < initiatedUploadReuseMaxAgeMillis) match {
+                  case Some(initiated) =>
+                    Future.successful(Ok(Json.toJson(initiated.uploadRequest)))
+                  case None =>
+                    initiateUpscanService.initiateNextFileUpload().map { case (upscanResponse, _) =>
+                      Ok(Json.toJson(upscanResponse.uploadRequest))
+                    }
+                }
+            }
           }
         }
       }
