@@ -93,10 +93,9 @@ class FileUploadService @Inject() (
           )
           Future.successful(None)
         } else {
-          val updatedFileUploads = FileUploads(files.files.flatMap {
-            case FileUpload.Initiated(nonce, _, `key`, _, _) => Some(FileUpload.Posted(nonce, Timestamp.now, key))
-            case _: ErroredFileUpload                        => None
-            case file                                        => Some(file)
+          val updatedFileUploads = FileUploads(files.files.map {
+            case FileUpload.Initiated(nonce, _, `key`, _, _) => FileUpload.Posted(nonce, Timestamp.now, key)
+            case file                                        => file
           })
           putFiles(updatedFileUploads).map(_ => Some(updatedFileUploads))
         }
@@ -108,7 +107,8 @@ class FileUploadService @Inject() (
   ): Future[Option[FileUploads]] =
     takeLock[Option[FileUploads]](Future.successful(None)) {
       withFiles[Option[FileUploads]](Future.successful(None)) { files =>
-        val updatedFiles = files.withoutInitiated + FileUpload(nonce, None)(upscanResponse)
+        val base         = if (files.acceptedOrPostedCount == 0) files.withoutErrored else files
+        val updatedFiles = base.withoutInitiated + FileUpload(nonce, None)(upscanResponse)
         putFiles(updatedFiles).map(Some(_))
       }
     }

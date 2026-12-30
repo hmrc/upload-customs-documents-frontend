@@ -24,37 +24,122 @@
 
     var key = form.getAttribute("data-upload-key");
     var postedUrl = form.getAttribute("data-file-posted-url");
+    var nextUploadUrl = form.getAttribute("data-next-upload-url");
     var maximumBytes = parseInt(form.getAttribute("data-maximum-file-size-bytes"), 10);
     if (!key || !postedUrl) return;
 
     form.addEventListener("submit", function (event) {
       var input = form.querySelector('input[type="file"]');
-      var file = input && input.files && input.files[0];
+      var files = input && input.files;
 
-      if (!file || file.size < 1) return;
-      if (maximumBytes && file.size > maximumBytes) return;
+      var firstFile = files && files[0];
+      if (!firstFile || firstFile.size < 1) return;
+      if (maximumBytes && firstFile.size > maximumBytes) return;
 
       event.preventDefault();
       setBusy(form, true);
 
-      window
-        .fetch(form.action, {
-          method: "POST",
-          body: new FormData(form),
-          mode: "cors",
-          redirect: "manual"
-        })
-        .then(function (response) {
-          if (response.type === "opaqueredirect") {
-            replaceNavigation(postedUrl + "?key=" + encodeURIComponent(key));
-          } else {
+      var allFiles = Array.prototype.slice.call(files);
+
+      if (allFiles.length === 1 || !nextUploadUrl || !window.fetch) {
+        window
+          .fetch(form.action, {
+            method: "POST",
+            body: buildFormDataFromForm(form, firstFile),
+            mode: "cors",
+            redirect: "manual"
+          })
+          .then(function (response) {
+            if (response.type === "opaqueredirect") {
+              replaceNavigation(postedUrl + "?key=" + encodeURIComponent(key));
+            } else {
+              fallbackToNativeSubmit(form);
+            }
+          })
+          .catch(function () {
             fallbackToNativeSubmit(form);
-          }
+          });
+        return;
+      }
+
+      fetchS3Upload(form.action, buildFormDataFromForm(form, firstFile))
+        .then(function () {
+          return uploadRemainingFiles(allFiles, 1, key, nextUploadUrl, maximumBytes, postedUrl);
         })
         .catch(function () {
           fallbackToNativeSubmit(form);
         });
     });
+  }
+
+  function buildFormDataFromForm(form, file) {
+    var formData = new FormData();
+    var inputs = form.querySelectorAll('input[type="hidden"]');
+    for (var i = 0; i < inputs.length; i++) {
+      formData.append(inputs[i].name, inputs[i].value);
+    }
+    formData.append("file", file);
+    return formData;
+  }
+
+  function buildFormDataFromFields(fields, file) {
+    var formData = new FormData();
+    for (var fieldKey in fields) {
+      if (Object.prototype.hasOwnProperty.call(fields, fieldKey)) {
+        formData.append(fieldKey, fields[fieldKey]);
+      }
+    }
+    formData.append("file", file);
+    return formData;
+  }
+
+  function fetchS3Upload(action, formData) {
+    return window.fetch(action, {
+      method: "POST",
+      body: formData,
+      mode: "cors",
+      redirect: "manual"
+    }).then(function (response) {
+      if (response.type !== "opaqueredirect") {
+        throw new Error("Unexpected S3 response");
+      }
+    });
+  }
+
+  function uploadRemainingFiles(allFiles, index, prevKey, nextUploadUrl, maximumBytes, postedUrl) {
+    if (index >= allFiles.length) {
+      replaceNavigation(postedUrl + "?key=" + encodeURIComponent(prevKey));
+      return Promise.resolve();
+    }
+
+    var file = allFiles[index];
+
+    if (!file || file.size < 1 || (maximumBytes && file.size > maximumBytes)) {
+      return uploadRemainingFiles(allFiles, index + 1, prevKey, nextUploadUrl, maximumBytes, postedUrl);
+    }
+
+    return window
+      .fetch(nextUploadUrl + "?key=" + encodeURIComponent(prevKey))
+      .then(function (response) {
+        if (!response.ok) {
+          replaceNavigation(postedUrl + "?key=" + encodeURIComponent(prevKey));
+          return null;
+        }
+        return response.json();
+      })
+      .then(function (uploadRequest) {
+        if (!uploadRequest) return;
+        var newKey = uploadRequest.fields && uploadRequest.fields.key;
+        if (!newKey) {
+          replaceNavigation(postedUrl + "?key=" + encodeURIComponent(prevKey));
+          return;
+        }
+        return fetchS3Upload(uploadRequest.href, buildFormDataFromFields(uploadRequest.fields, file)).then(
+          function () {
+            return uploadRemainingFiles(allFiles, index + 1, newKey, nextUploadUrl, maximumBytes, postedUrl);
+          }
+        );
+      });
   }
 
   function fallbackToNativeSubmit(form) {

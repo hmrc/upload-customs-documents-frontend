@@ -25,7 +25,7 @@ class FilePostedControllerISpec extends ControllerISpecBase {
 
     "GET /file-posted" should {
 
-      "mark the initiated file as posted, drop errored rows and redirect to /choose-files" in {
+      "mark the initiated file as posted, preserve errored rows and redirect to /choose-files" in {
 
         setContext()
         setFileUploads(
@@ -51,7 +51,7 @@ class FilePostedControllerISpec extends ControllerISpecBase {
 
         val files = getFileUploads().get.files
         files.collect { case p: FileUpload.Posted => p.reference } shouldBe Seq("key-1")
-        files.collect { case e: ErroredFileUpload => e } shouldBe empty
+        files.collect { case e: ErroredFileUpload => e } should not be empty
       }
 
       "return 400 when the key query parameter is missing" in {
