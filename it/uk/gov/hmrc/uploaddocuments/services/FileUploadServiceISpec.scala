@@ -200,7 +200,7 @@ class FileUploadServiceISpec extends AppISpec with ExternalApiStubs with LogCapt
 
       "when a file exists with the supplied key and errored rows are present" must {
 
-        "update the file, mark its state as POSTED, and drop the errored rows" in {
+        "update the file, mark its state as POSTED, and preserve the errored rows" in {
 
           val files = FileUploads(Seq(fileUploadInitiated, fileUploadRejected, acceptedFileUpload))
           val key   = fileUploadInitiated.reference
@@ -211,6 +211,7 @@ class FileUploadServiceISpec extends AppISpec with ExternalApiStubs with LogCapt
           val updatedFiles = FileUploads(
             Seq(
               FileUpload.Posted(Nonce.Any, Timestamp.Any, key),
+              fileUploadRejected,
               acceptedFileUpload
             )
           )

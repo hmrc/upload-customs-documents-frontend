@@ -93,10 +93,9 @@ class FileUploadService @Inject() (
           )
           Future.successful(None)
         } else {
-          val updatedFileUploads = FileUploads(files.files.flatMap {
-            case FileUpload.Initiated(nonce, _, `key`, _, _) => Some(FileUpload.Posted(nonce, Timestamp.now, key))
-            case _: ErroredFileUpload                        => None
-            case file                                        => Some(file)
+          val updatedFileUploads = FileUploads(files.files.map {
+            case FileUpload.Initiated(nonce, _, `key`, _, _) => FileUpload.Posted(nonce, Timestamp.now, key)
+            case file                                        => file
           })
           putFiles(updatedFileUploads).map(_ => Some(updatedFileUploads))
         }

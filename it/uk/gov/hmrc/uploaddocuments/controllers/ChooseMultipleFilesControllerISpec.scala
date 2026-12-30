@@ -411,5 +411,110 @@ class ChooseMultipleFilesControllerISpec extends ControllerISpecBase with Upscan
         result.body should not include "href=\"#file\""
       }
     }
+
+    "GET /choose-files/next-upload-request" should {
+
+      "return 200 with a fresh upload request when there is no existing initiated upload" in {
+        setContext()
+        setFileUploads()
+        givenAuthorisedForEnrolment(Enrolment("HMRC-CUS-ORG", "EORINumber", "GB0000001"))
+        val callbackUrl =
+          appConfig.baseInternalCallbackUrl + s"/internal/callback-from-upscan/journey/$getJourneyId"
+        givenUpscanInitiateSucceeds(callbackUrl, hostUserAgent)
+
+        val result = await(request("/choose-files/next-upload-request").get())
+
+        result.status shouldBe 200
+        result.body should include("href")
+      }
+
+      "return 200 by reusing an existing fresh initiated upload without calling upscan again" in {
+        setContext()
+        setFileUploads(
+          FileUploads(
+            Seq(FileUpload.Initiated(Nonce.Any, Timestamp.now, "ref-fresh-initiated", Some(testUploadRequest)))
+          )
+        )
+        givenAuthorisedForEnrolment(Enrolment("HMRC-CUS-ORG", "EORINumber", "GB0000001"))
+
+        val result = await(request("/choose-files/next-upload-request").get())
+
+        result.status shouldBe 200
+        verify(0, postRequestedFor(urlEqualTo("/upscan/v2/initiate")))
+      }
+
+      "return 409 Conflict when the maximum number of files is already reached" in {
+        setContext()
+        setFileUploads(FileUploads(Seq.tabulate(FILES_LIMIT) { i =>
+          FileUpload.Accepted(
+            Nonce.Any,
+            Timestamp.Any,
+            s"ref-$i",
+            "https://bucketName.s3.eu-west-2.amazonaws.com?1235676",
+            ZonedDateTime.parse("2018-04-24T09:30:00Z"),
+            "396f101dd52e8b2ace0dcf5ed09b1d1f030e608938510ce46e7a5c7a4e775100",
+            s"test$i.pdf",
+            "application/pdf",
+            4567890
+          )
+        }))
+        givenAuthorisedForEnrolment(Enrolment("HMRC-CUS-ORG", "EORINumber", "GB0000001"))
+
+        val result = await(request("/choose-files/next-upload-request").get())
+
+        result.status shouldBe 409
+        verify(0, postRequestedFor(urlEqualTo("/upscan/v2/initiate")))
+      }
+
+      "mark the given key's file as posted and return a new upload request" in {
+        val ref = "ref-to-mark-as-posted"
+        setContext()
+        setFileUploads(
+          FileUploads(Seq(FileUpload.Initiated(Nonce.Any, Timestamp.Any, ref, Some(testUploadRequest))))
+        )
+        givenAuthorisedForEnrolment(Enrolment("HMRC-CUS-ORG", "EORINumber", "GB0000001"))
+        val callbackUrl =
+          appConfig.baseInternalCallbackUrl + s"/internal/callback-from-upscan/journey/$getJourneyId"
+        givenUpscanInitiateSucceeds(callbackUrl, hostUserAgent)
+
+        val result = await(request(s"/choose-files/next-upload-request?key=$ref").get())
+
+        result.status shouldBe 200
+        getFileUploads().get.files.exists {
+          case FileUpload.Posted(_, _, `ref`) => true
+          case _                              => false
+        } shouldBe true
+      }
+
+      "preserve errored files from earlier in the batch when marking a file as posted" in {
+        val ref        = "ref-to-mark-as-posted-2"
+        val failedFile = FileUpload.Failed(
+          Nonce.Any,
+          Timestamp.Any,
+          "ref-failed-earlier",
+          UpscanNotification.FailureDetails(UpscanNotification.QUARANTINE, "Virus detected")
+        )
+        setContext()
+        setFileUploads(
+          FileUploads(
+            Seq(
+              FileUpload.Initiated(Nonce.Any, Timestamp.Any, ref, Some(testUploadRequest)),
+              failedFile
+            )
+          )
+        )
+        givenAuthorisedForEnrolment(Enrolment("HMRC-CUS-ORG", "EORINumber", "GB0000001"))
+        val callbackUrl =
+          appConfig.baseInternalCallbackUrl + s"/internal/callback-from-upscan/journey/$getJourneyId"
+        givenUpscanInitiateSucceeds(callbackUrl, hostUserAgent)
+
+        val result = await(request(s"/choose-files/next-upload-request?key=$ref").get())
+
+        result.status shouldBe 200
+        val files = getFileUploads().get
+        files.files.exists { case FileUpload.Posted(_, _, `ref`) => true; case _ => false } shouldBe true
+        files.files.exists(_.reference == "ref-failed-earlier") shouldBe true
+      }
+    }
   }
 }
