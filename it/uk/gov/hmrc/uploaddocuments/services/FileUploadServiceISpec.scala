@@ -262,6 +262,42 @@ class FileUploadServiceISpec extends AppISpec with ExternalApiStubs with LogCapt
         await(testFileUploadService.getFiles(using journeyId)) shouldBe Some(expected)
       }
 
+      "clear errored files when there are no accepted or posted files (fresh batch start / retry after all failures)" in {
+
+        val newNonce       = Nonce(999)
+        val upscanResponse = UpscanInitiateResponse("new-ref", UploadRequest("href", Map.empty[String, String]))
+        val newInitiated   = FileUpload.Initiated(newNonce, Timestamp.Any, "new-ref", Some(upscanResponse.uploadRequest), None)
+
+        val existing = FileUploads(Seq(fileUploadFailed, fileUploadRejected, fileUploadInitiated))
+
+        await(testFileUploadService.putFiles(existing)(using journeyId))
+        await(repo.collection.countDocuments().toFuture()) shouldBe 1
+
+        val expected = FileUploads(Seq(newInitiated))
+
+        await(testFileUploadService.putInitiatedFile(newNonce, upscanResponse)(using journeyId)) shouldBe Some(expected)
+        await(repo.collection.countDocuments().toFuture()) shouldBe 1
+        await(testFileUploadService.getFiles(using journeyId)) shouldBe Some(expected)
+      }
+
+      "preserve errored files when accepted or posted files are present (mid-batch)" in {
+
+        val newNonce       = Nonce(999)
+        val upscanResponse = UpscanInitiateResponse("new-ref", UploadRequest("href", Map.empty[String, String]))
+        val newInitiated   = FileUpload.Initiated(newNonce, Timestamp.Any, "new-ref", Some(upscanResponse.uploadRequest), None)
+
+        val existing = FileUploads(Seq(acceptedFileUpload, fileUploadFailed, fileUploadInitiated))
+
+        await(testFileUploadService.putFiles(existing)(using journeyId))
+        await(repo.collection.countDocuments().toFuture()) shouldBe 1
+
+        val expected = FileUploads(Seq(acceptedFileUpload, fileUploadFailed, newInitiated))
+
+        await(testFileUploadService.putInitiatedFile(newNonce, upscanResponse)(using journeyId)) shouldBe Some(expected)
+        await(repo.collection.countDocuments().toFuture()) shouldBe 1
+        await(testFileUploadService.getFiles(using journeyId)) shouldBe Some(expected)
+      }
+
       "return None when the journey does not exist" in {
 
         val upscanResponse = UpscanInitiateResponse("new-ref", UploadRequest("href", Map.empty[String, String]))

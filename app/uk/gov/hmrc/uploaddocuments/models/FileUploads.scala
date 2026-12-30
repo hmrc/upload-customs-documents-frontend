@@ -49,6 +49,12 @@ case class FileUploads(files: Seq[FileUpload] = Seq.empty) {
       case _                       => true
     })
 
+  lazy val withoutErrored: FileUploads =
+    copy(files = files.filter {
+      case _: ErroredFileUpload => false
+      case _                    => true
+    })
+
   lazy val findInitiatedWithRequest: Option[FileUpload.Initiated] =
     files.collectFirst { case i: FileUpload.Initiated if i.uploadRequest.isDefined => i }
 

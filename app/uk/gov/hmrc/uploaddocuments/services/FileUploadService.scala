@@ -107,7 +107,8 @@ class FileUploadService @Inject() (
   ): Future[Option[FileUploads]] =
     takeLock[Option[FileUploads]](Future.successful(None)) {
       withFiles[Option[FileUploads]](Future.successful(None)) { files =>
-        val updatedFiles = files.withoutInitiated + FileUpload(nonce, None)(upscanResponse)
+        val base         = if (files.acceptedOrPostedCount == 0) files.withoutErrored else files
+        val updatedFiles = base.withoutInitiated + FileUpload(nonce, None)(upscanResponse)
         putFiles(updatedFiles).map(Some(_))
       }
     }

@@ -486,6 +486,27 @@ class ChooseMultipleFilesControllerISpec extends ControllerISpecBase with Upscan
         } shouldBe true
       }
 
+      "clear errored files from a previous batch when initiating on a fresh start (no accepted or posted files)" in {
+        val failedFile = FileUpload.Failed(
+          Nonce.Any,
+          Timestamp.Any,
+          "ref-failed-previous-batch",
+          UpscanNotification.FailureDetails(UpscanNotification.QUARANTINE, "Virus detected")
+        )
+        setContext()
+        setFileUploads(FileUploads(Seq(failedFile)))
+        givenAuthorisedForEnrolment(Enrolment("HMRC-CUS-ORG", "EORINumber", "GB0000001"))
+        val callbackUrl =
+          appConfig.baseInternalCallbackUrl + s"/internal/callback-from-upscan/journey/$getJourneyId"
+        givenUpscanInitiateSucceeds(callbackUrl, hostUserAgent)
+
+        val result = await(request("/choose-files/next-upload-request").get())
+
+        result.status shouldBe 200
+        val files = getFileUploads().get
+        files.files.exists(_.reference == "ref-failed-previous-batch") shouldBe false
+      }
+
       "preserve errored files from earlier in the batch when marking a file as posted" in {
         val ref        = "ref-to-mark-as-posted-2"
         val failedFile = FileUpload.Failed(
